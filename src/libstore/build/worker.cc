@@ -11,6 +11,8 @@
 #ifndef _WIN32 // TODO Enable building on Windows
 #  include "nix/store/build/hook-instance.hh"
 #endif
+#include "nix/store/build/drv-output-substitution-goal.hh"
+#include "nix/store/build/derivation-resolution-goal.hh"
 #include "nix/util/signals.hh"
 #include "nix/store/globals.hh"
 
@@ -106,9 +108,9 @@ Worker::makePathSubstitutionGoal(const StorePath & path, RepairFlag repair, std:
     return initGoalIfNeeded(substitutionGoals[path], path, *this, repair, ca);
 }
 
-std::shared_ptr<DrvOutputSubstitutionGoal> Worker::makeDrvOutputSubstitutionGoal(const DrvOutput & id)
+std::shared_ptr<DrvOutputSubstitutionGoal> Worker::makeDrvOutputSubstitutionGoal(const SingleDerivedPath::Built & req)
 {
-    return initGoalIfNeeded(drvOutputSubstitutionGoals[id], id, *this);
+    return initGoalIfNeeded(drvOutputSubstitutionGoals.ensureSlot(req).value, req, *this);
 }
 
 GoalPtr Worker::makeGoal(const DerivedPath & req, BuildMode buildMode)
@@ -165,6 +167,12 @@ removeGoal(std::shared_ptr<G> goal, typename DerivedPathMap<std::map<OutputsSpec
     return removeGoal(goal, node.value) || removeGoal(goal, node.childMap);
 }
 
+template<typename G>
+static bool removeGoal(std::shared_ptr<G> goal, typename DerivedPathMap<std::weak_ptr<G>>::ChildNode & node)
+{
+    return removeGoal(goal, node.value) || removeGoal(goal, node.childMap);
+}
+
 void Worker::removeGoal(GoalPtr goal)
 {
     if (auto drvGoal = std::dynamic_pointer_cast<DerivationTrampolineGoal>(goal))
@@ -178,7 +186,7 @@ void Worker::removeGoal(GoalPtr goal)
     else if (auto subGoal = std::dynamic_pointer_cast<PathSubstitutionGoal>(goal))
         nix::removeGoal(subGoal, substitutionGoals);
     else if (auto subGoal = std::dynamic_pointer_cast<DrvOutputSubstitutionGoal>(goal))
-        nix::removeGoal(subGoal, drvOutputSubstitutionGoals);
+        nix::removeGoal(subGoal, drvOutputSubstitutionGoals.map);
     else
         assert(false);
 
@@ -558,6 +566,11 @@ GoalPtr upcast_goal(std::shared_ptr<DrvOutputSubstitutionGoal> subGoal)
 }
 
 GoalPtr upcast_goal(std::shared_ptr<DerivationGoal> subGoal)
+{
+    return subGoal;
+}
+
+GoalPtr upcast_goal(std::shared_ptr<DerivationResolutionGoal> subGoal)
 {
     return subGoal;
 }

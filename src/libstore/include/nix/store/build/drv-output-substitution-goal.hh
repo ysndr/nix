@@ -5,8 +5,8 @@
 #include <future>
 
 #include "nix/store/store-api.hh"
-#include "nix/store/build/goal.hh"
 #include "nix/store/realisation.hh"
+#include "nix/store/build/goal.hh"
 #include "nix/util/muxable-pipe.hh"
 
 namespace nix {
@@ -14,22 +14,19 @@ namespace nix {
 class Worker;
 
 /**
- * Fetch a `Realisation` (drv ⨯ output name -> output path) from a
- * substituter.
- *
- * If the output store object itself should also be substituted, that is
- * the responsibility of the caller to do so.
+ * Try to recursively obtain build trace key-value pairs in order to
+ * resolve the given output deriving path.
  */
 class DrvOutputSubstitutionGoal : public Goal
 {
 
     /**
-     * The drv output we're trying to substitute
+     * The output derivation path we're trying to reasolve.
      */
-    DrvOutput id;
+    SingleDerivedPath::Built id;
 
 public:
-    DrvOutputSubstitutionGoal(const DrvOutput & id, Worker & worker);
+    DrvOutputSubstitutionGoal(const SingleDerivedPath::Built & id, Worker & worker);
 
     /**
      * The realisation corresponding to the given output id.

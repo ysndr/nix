@@ -97,7 +97,7 @@ Goal::Co DerivationGoal::haveDerivation(bool storeDerivation)
         if (settings.useSubstitutes && drvOptions.substitutesAllowed()) {
             if (!checkResult) {
                 DrvOutput id{drvPath, wantedOutput};
-                auto g = worker.makeDrvOutputSubstitutionGoal(id);
+                auto g = worker.makeDrvOutputSubstitutionGoal({makeConstantStorePathRef(drvPath), wantedOutput});
                 waitees.insert(g);
                 co_await await(std::move(waitees));
 
