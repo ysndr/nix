@@ -359,7 +359,7 @@ LocalStore::LocalStore(ref<const Config> config)
             state->db,
             R"(
                 insert into BuildTrace (drvPath, outputName, outputPath, signatures)
-                values (?, ?, (select id from ValidPaths where path = ?), ?)
+                values (?, ?, ?, ?)
                 ;
             )");
         state->stmts->UpdateRealisedOutput.create(
@@ -375,16 +375,14 @@ LocalStore::LocalStore(ref<const Config> config)
         state->stmts->QueryRealisedOutput.create(
             state->db,
             R"(
-                select BuildTrace.id, Output.path, BuildTrace.signatures from BuildTrace
-                    inner join ValidPaths as Output on Output.id = BuildTrace.outputPath
+                select id, outputPath, signatures from BuildTrace
                     where drvPath = ? and outputName = ?
                     ;
             )");
         state->stmts->QueryAllRealisedOutputs.create(
             state->db,
             R"(
-                select outputName, Output.path from BuildTrace
-                    inner join ValidPaths as Output on Output.id = BuildTrace.outputPath
+                select outputName, outputPath from BuildTrace
                     where drvPath = ?
                     ;
             )");

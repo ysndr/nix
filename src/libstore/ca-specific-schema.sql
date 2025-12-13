@@ -6,9 +6,8 @@ create table if not exists BuildTrace (
     id integer primary key autoincrement not null,
     drvPath text not null,
     outputName text not null, -- symbolic output id, usually "out"
-    outputPath integer not null,
-    signatures text, -- space-separated list
-    foreign key (outputPath) references ValidPaths(id) on delete cascade
+    outputPath text not null,
+    signatures text -- space-separated list
 );
 
 create index if not exists IndexBuildTrace on BuildTrace(drvPath, outputName);
